@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { db, dbErp } from "@/lib/db";
 import { SESION } from "@/lib/config";
 import { calcular, completas, PROBLEMAS, PREGUNTAS, respuestasValidas, ACCIONES, op } from "@/lib/datos";
 import { json, leerJson, mismoOrigen } from "@/lib/http";
@@ -52,20 +52,45 @@ export async function POST(req: Request) {
       `Acepta que Procesim le contacte: ${body.contacto ? "sí" : "no"}`,
     ].join("\n");
 
-    await sql.begin(async (tx) => {
-      const upd = await tx`
-        update diagnostico.respuestas set email_enviado = true, updated_at = now()
-         where sesion = ${SESION} and participante = ${body.participante} and email_enviado = false
-         returning id`;
-      if (upd.length === 0) return; // ya enviado en otra petición simultánea
-      await tx`
-        insert into public.web_leads
-          (name, email, company, message, page, status, interest_level, utm_source, utm_medium, utm_campaign, landing_page)
-        values
-          (${body.nombre}, ${body.email.toLowerCase()}, ${body.empresa}, ${mensaje.slice(0, 2000)},
-           ${"autodiagnostico/" + SESION}, 'nuevo', ${body.contacto ? "valorando" : "curiosidad"},
-           'camara-alava', 'evento', ${SESION}, 'autodiagnostico')`;
-    });
+    // 1) Reserva el envío (evita leads duplicados si llegan dos peticiones a la vez)
+    const reservado = await sql`
+      update diagnostico.respuestas set email_enviado = true, updated_at = now()
+       where sesion = ${SESION} and participante = ${body.participante} and email_enviado = false
+       returning id`;
+    if (reservado.length === 0) return json({ ok: true, repetido: true });
+
+    const lead = {
+      name: body.nombre,
+      email: body.email.toLowerCase(),
+      company: body.empresa,
+      message: mensaje.slice(0, 2000),
+      page: "autodiagnostico/" + SESION,
+      status: "nuevo",
+      interest_level: body.contacto ? "valorando" : "curiosidad",
+      utm_source: "camara-alava",
+      utm_medium: "evento",
+      utm_campaign: SESION,
+      landing_page: "autodiagnostico",
+    };
+
+    try {
+      // 2) Guarda el lead en la base propia
+      await sql`insert into diagnostico.leads ${sql(lead)}`;
+    } catch (err) {
+      await sql`update diagnostico.respuestas set email_enviado = false
+                 where sesion = ${SESION} and participante = ${body.participante}`;
+      throw err;
+    }
+
+    // 3) Opcional: copia en public.web_leads del ERP. Si falla, el lead ya está guardado.
+    const erp = dbErp();
+    if (erp) {
+      try {
+        await erp`insert into public.web_leads ${erp(lead)}`;
+      } catch (err) {
+        console.error("lead → ERP", err);
+      }
+    }
     return json({ ok: true });
   } catch (err) {
     console.error("lead", err);

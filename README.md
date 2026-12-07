@@ -8,14 +8,14 @@ App de la jornada: el **móvil** de cada asistente, el **mando** del presentador
 | `/proyector` | El ordenador del proyector, a pantalla completa (F11) |
 | `/mando` | Beñat y Moha, con la clave del presentador |
 
-Next.js 16 en Vercel, con Postgres de Supabase (proyecto **erp**, eu-central-1). Los leads se guardan en `public.web_leads`.
+Next.js 16 en Vercel, con un **proyecto de Supabase propio**, separado del ERP. Los leads se guardan en `diagnostico.leads` de ese proyecto. Opcionalmente, se copian también en `public.web_leads` del ERP.
 
 ## Seguridad
 
 - **Sin claves de Supabase en la app.** No se usa ni la `anon` ni la `service_role`. La app se conecta con un rol propio, `diagnostico_app`, que solo puede:
   - leer y escribir en el esquema `diagnostico` (sesiones y respuestas),
-  - **insertar** en `public.web_leads`, siempre con `status = 'nuevo'`. No puede leer, editar ni borrar leads.
-  - No tiene acceso a ninguna otra tabla del ERP.
+  - **insertar** en `diagnostico.leads`, siempre con `status = 'nuevo'`. No puede leer, editar ni borrar leads.
+- La base de datos es un proyecto aparte: la app no tiene ninguna conexión con el ERP. La única excepción es la copia opcional de leads, que usa otro rol (`diagnostico_leads`) que **solo puede insertar** en `public.web_leads`.
 - El esquema `diagnostico` no está expuesto en la API REST de Supabase, y `anon`/`authenticated` no tienen permisos sobre él.
 - Todo el acceso a la base de datos pasa por las rutas de servidor (`app/api/*`). El navegador nunca se conecta a Supabase.
 - El proyector y los móviles solo reciben **datos agregados**, y nada hasta que hay al menos 5 respuestas terminadas.
@@ -25,22 +25,25 @@ Next.js 16 en Vercel, con Postgres de Supabase (proyecto **erp**, eu-central-1).
 
 ## Puesta en marcha (15 minutos)
 
-### 1. Supabase
+### 1. Supabase: proyecto nuevo
 
-1. En el **SQL Editor** del proyecto *erp*, ejecuta `supabase/migrations/20261207000000_diagnostico.sql`. Crea el esquema `diagnostico`, el rol `diagnostico_app` (sin contraseña), sus permisos y la sesión `camara-1012`.
-2. Genera una contraseña en tu ordenador (solo letras y números, para no tener que codificarla en la URL):
+1. Crea un proyecto nuevo (por ejemplo `autodiagnostico`) en la región **Central EU (Frankfurt)**, la misma que las funciones de Vercel.
+2. En su **SQL Editor**, ejecuta `supabase/migrations/20261207000000_diagnostico.sql`. Crea el esquema `diagnostico` (sesiones, respuestas y leads), el rol `diagnostico_app` sin contraseña, sus permisos y la sesión `camara-1012`.
+3. Genera una contraseña en tu ordenador (solo letras y números, para no tener que codificarla en la URL):
    ```bash
    openssl rand -hex 24
    ```
-3. Asígnala en el SQL Editor (no queda en el historial de migraciones):
+4. Asígnala en el SQL Editor (no queda en el historial de migraciones):
    ```sql
    alter role diagnostico_app password 'LA_CONTRASEÑA';
    ```
-4. Copia la cadena de conexión: botón **Connect** → **Transaction pooler** (puerto 6543). Cambia el usuario `postgres.keejimxmqgjthqvzcxhz` por `diagnostico_app.keejimxmqgjthqvzcxhz` y pon la contraseña:
+5. Copia la cadena de conexión: botón **Connect** → **Transaction pooler** (puerto 6543). Cambia el usuario `postgres.REF` por `diagnostico_app.REF` (REF es el identificador del proyecto) y pon la contraseña:
    ```
-   postgresql://diagnostico_app.keejimxmqgjthqvzcxhz:LA_CONTRASEÑA@aws-0-eu-central-1.pooler.supabase.com:6543/postgres
+   postgresql://diagnostico_app.REF:LA_CONTRASEÑA@aws-0-eu-central-1.pooler.supabase.com:6543/postgres
    ```
-   (Usa el host que te dé el panel; puede ser `aws-0-…` o `aws-1-…`.)
+   Usa el host que te dé el panel: puede ser `aws-0-…` o `aws-1-…`.
+
+**Opcional: que los leads lleguen también al ERP.** En el SQL Editor del proyecto *erp*, ejecuta `supabase/erp-opcional/leads_al_erp.sql` y ponle contraseña con `alter role diagnostico_leads password '...'`. Después pon su cadena de conexión (usuario `diagnostico_leads.keejimxmqgjthqvzcxhz`) en `LEADS_DATABASE_URL`. Si no lo haces, el ERP no se toca.
 
 ### 2. Vercel
 
@@ -49,7 +52,8 @@ Next.js 16 en Vercel, con Postgres de Supabase (proyecto **erp**, eu-central-1).
 
    | Variable | Valor |
    | --- | --- |
-   | `DATABASE_URL` | la cadena del paso 1.4 |
+   | `DATABASE_URL` | la cadena del paso 1.5 |
+   | `LEADS_DATABASE_URL` | opcional: copia de leads en el ERP |
    | `PRESENTER_KEY` | una clave larga para el mando (mínimo 12 caracteres) |
    | `SESSION_CODE` | `camara-1012` |
    | `NEXT_PUBLIC_SITE_URL` | `https://diagnostico.procesim.com` (lo que codifica el QR) |
@@ -64,12 +68,12 @@ Next.js 16 en Vercel, con Postgres de Supabase (proyecto **erp**, eu-central-1).
 1. Abre `/proyector` en un ordenador y `/mando` en el móvil.
 2. Haz el diagnóstico desde 5 móviles (o pestañas de incógnito): los contadores suben y, a partir de 5, salen los datos.
 3. Mueve las fases desde el mando y comprueba que el proyector cambia.
-4. Envía un email de prueba y comprueba que aparece en `web_leads` (página `autodiagnostico/camara-1012`).
+4. Envía un email de prueba y comprueba que aparece en `diagnostico.leads` (y en `web_leads` del ERP, si activaste la copia).
 5. Borra las pruebas:
    ```sql
    delete from diagnostico.respuestas where sesion = 'camara-1012';
    update diagnostico.sesiones set fase = 0, paso = 0 where codigo = 'camara-1012';
-   delete from public.web_leads where page = 'autodiagnostico/camara-1012';
+   delete from diagnostico.leads where page = 'autodiagnostico/camara-1012';
    ```
 
 ## Durante la jornada
@@ -85,14 +89,16 @@ update diagnostico.sesiones set abierta = false where codigo = 'camara-1012';
 
 ## Leads
 
-Cada email crea una fila en `public.web_leads`:
+Cada email crea una fila en `diagnostico.leads`, con las mismas columnas que `web_leads` del ERP (y una copia en el ERP si está activada):
 
 - `name`, `company`, `email`
 - `page = 'autodiagnostico/camara-1012'`, `utm_source = 'camara-alava'`, `utm_medium = 'evento'`, `utm_campaign = 'camara-1012'`
 - `interest_level`: `valorando` si acepta que le contactéis, si no `curiosidad`
 - `message`: índice, nivel de cada problema, por dónde empezar, perfil y consentimientos
 
-La app **no envía emails**. "Te lo enviamos esta noche" lo hacéis vosotros a partir de `web_leads`.
+Para verlos, en el SQL Editor del proyecto: `select * from diagnostico.leads order by created_at desc;`. También puedes exportarlos a CSV desde ahí.
+
+La app **no envía emails**. "Te lo enviamos esta noche" lo hacéis vosotros a partir de esos leads.
 
 ## Cálculos
 
