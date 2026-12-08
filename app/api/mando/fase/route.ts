@@ -3,10 +3,11 @@ import { esPresentador } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SESION } from "@/lib/config";
 import { json, leerJson, mismoOrigen } from "@/lib/http";
+import { N_FASES, N_PASOS } from "@/lib/datos";
 
 const Body = z.object({
-  fase: z.number().int().min(0).max(9),
-  paso: z.number().int().min(0).max(3),
+  fase: z.number().int().min(0).max(N_FASES - 1),
+  paso: z.number().int().min(0).max(N_PASOS - 1),
 });
 
 export async function POST(req: Request) {

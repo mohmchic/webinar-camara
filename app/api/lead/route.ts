@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db, dbErp } from "@/lib/db";
 import { SESION } from "@/lib/config";
-import { calcular, completas, PROBLEMAS, PREGUNTAS, respuestasValidas, ACCIONES, op } from "@/lib/datos";
+import { calcular, completas, PROBLEMAS, PREGUNTAS, respuestasValidas, ACCIONES } from "@/lib/datos";
 import { json, leerJson, mismoOrigen } from "@/lib/http";
 
 const limpio = (max: number) =>
@@ -40,12 +40,14 @@ export async function POST(req: Request) {
     const perfil = PREGUNTAS.slice(0, 4)
       .map((q, i) => `${q.texto} ${q.opts[r.respuestas[i]]}`)
       .join("\n");
+    // El primer bloque (hasta la primera línea en blanco) es el resultado de la persona, listo para
+    // pegarlo en su email: el README explica cómo sacarlo con split_part para la combinación de correspondencia.
     const mensaje = [
-      `Autodiagnóstico en directo · sesión ${SESION}`,
       `Índice de dependencia: ${res.indice}/100`,
-      ...PROBLEMAS.map((p, i) => `${op(i + 1)} ${p}: ${res.niveles[i]} (${res.puntos[i]}/6)`),
-      `Empieza por: ${PROBLEMAS[res.principal]} → ${ACCIONES[res.principal]}`,
+      ...PROBLEMAS.map((p, i) => `${p}: ${res.niveles[i]} (${res.puntos[i]} de 6)`),
+      `Por dónde empezar: ${PROBLEMAS[res.principal]}. Mañana, sin gastar nada: ${ACCIONES[res.principal]}`,
       "",
+      `Autodiagnóstico en directo · sesión ${SESION}`,
       perfil,
       "",
       `Quiere el informe por email: sí`,

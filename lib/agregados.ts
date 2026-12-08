@@ -5,16 +5,19 @@ import {
   type Respuestas,
 } from "./datos";
 
+/** Cifras absolutas (personas), no porcentajes: con unas 20 personas "11 de 20" se entiende mejor. */
 export type Sala = {
-  /** % con riesgo alto por problema */
+  /** respuestas terminadas sobre las que se calcula todo */
+  n: number;
+  /** personas con riesgo alto, por problema */
   riesgoAlto: number[];
-  /** % de los tres titulares */
+  /** personas de cada uno de los tres titulares */
   titulares: number[];
-  /** % de empresas que ya usan IA */
+  /** personas cuya empresa ya usa IA */
   ia: number;
-  /** reparto en % de la pregunta de foco de cada problema */
+  /** personas que eligieron cada respuesta de la pregunta de foco de cada problema */
   foco: number[][];
-  /** cifra clave de cada problema */
+  /** cifra clave de cada problema (personas) */
   clave: number[];
 };
 
@@ -29,8 +32,6 @@ export type EstadoPublico = {
 };
 
 export type EstadoMando = EstadoPublico & { emails: number };
-
-const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 export async function leerEstado(sesion: string): Promise<EstadoMando | null> {
   const sql = db();
@@ -51,11 +52,12 @@ export async function leerEstado(sesion: string): Promise<EstadoMando | null> {
     const resultados = terminadas.map(calcular);
     const cuenta = (q: number, desde: number) => terminadas.filter((r) => (r[q] ?? 0) >= desde).length;
     sala = {
-      riesgoAlto: [0, 1, 2, 3, 4].map((p) => pct(resultados.filter((r) => r.niveles[p] === "Alto").length, n)),
-      titulares: TITULARES.map((t) => pct(cuenta(t.q, t.desde), n)),
-      ia: pct(cuenta(IA.q, IA.desde), n),
-      foco: PREGUNTA_FOCO.map((q) => PREGUNTAS[q].opts.map((_, i) => pct(terminadas.filter((r) => r[q] === i).length, n))),
-      clave: CIFRA_CLAVE.map((c) => pct(cuenta(c.q, c.desde), n)),
+      n,
+      riesgoAlto: [0, 1, 2, 3, 4].map((p) => resultados.filter((r) => r.niveles[p] === "Alto").length),
+      titulares: TITULARES.map((t) => cuenta(t.q, t.desde)),
+      ia: cuenta(IA.q, IA.desde),
+      foco: PREGUNTA_FOCO.map((q) => PREGUNTAS[q].opts.map((_, i) => terminadas.filter((r) => r[q] === i).length)),
+      clave: CIFRA_CLAVE.map((c) => cuenta(c.q, c.desde)),
     };
   }
 

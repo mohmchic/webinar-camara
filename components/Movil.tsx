@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 import { usePolling } from "./hooks";
 import {
-  ACCIONES, calcular, completas, N_PREGUNTAS, op, PREGUNTA_FOCO, PREGUNTAS, PROBLEMAS, problemaDeFase,
+  ACCIONES, calcular, completas, FASE_CIERRE, N_PREGUNTAS, op, PREGUNTA_FOCO, PREGUNTAS, PROBLEMAS, PROBLEMAS_DESC,
+  problemaDeFase,
   type Respuestas,
 } from "@/lib/datos";
 
@@ -39,8 +40,11 @@ async function guardarRespuestas(participante: string, respuestas: Respuestas) {
   return false;
 }
 
-export function Movil({ sesion, cabecera, privacidad }: { sesion: string; cabecera: string; privacidad: string }) {
-  const clave = `diagnostico:${sesion}`;
+export function Movil({
+  sesion, cabecera, privacidad, kit,
+}: { sesion: string; cabecera: string; privacidad: string; kit: string | null }) {
+  // v2: preguntas reordenadas (Dependencia, Visibilidad, Duplicidad, Rastro, Gobierno). Ignora progresos antiguos.
+  const clave = `diagnostico:v2:${sesion}`;
   const [g, setG] = useState<Guardado | null>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -169,7 +173,10 @@ export function Movil({ sesion, cabecera, privacidad }: { sesion: string; cabece
             {PROBLEMAS.map((p, i) => (
               <div key={p} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderBottom: "1px solid var(--linea)" }}>
                 <span className="cond" style={{ fontSize: 13, color: "var(--oxido)", width: 38, flexShrink: 0 }}>{op(i + 1)}</span>
-                <span style={{ flexGrow: 1, fontSize: 14, fontWeight: 500, lineHeight: 1.25 }}>{p}</span>
+                <span style={{ flexGrow: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.25 }}>{p}</span>
+                  <span style={{ fontSize: 12, lineHeight: 1.3, color: "var(--gris2)" }}>{PROBLEMAS_DESC[i]}</span>
+                </span>
                 <span className={`nivel ${res.niveles[i]}`}>{res.niveles[i]}</span>
               </div>
             ))}
@@ -204,7 +211,7 @@ export function Movil({ sesion, cabecera, privacidad }: { sesion: string; cabece
       </div>
     );
 
-  return <Final respuestas={g.respuestas} />;
+  return <Final respuestas={g.respuestas} kit={kit} />;
 }
 
 function FormularioEmail({
@@ -280,9 +287,10 @@ function FormularioEmail({
 
 type EstadoFase = { fase: number };
 
-function Final({ respuestas }: { respuestas: Respuestas }) {
+function Final({ respuestas, kit }: { respuestas: Respuestas; kit: string | null }) {
   const { data } = usePolling<EstadoFase>("/api/estado", 3000);
   const p = data ? problemaDeFase(data.fase) : -1;
+  const cierre = (data?.fase ?? 0) >= FASE_CIERRE;
   const res = calcular(respuestas);
 
   return (
@@ -290,7 +298,19 @@ function Final({ respuestas }: { respuestas: Respuestas }) {
       <div style={{ flexGrow: 1, display: "flex", flexDirection: "column", padding: "28px 20px", gap: 18 }}>
         <div><Logo blanco /></div>
         <div style={{ flexGrow: 1 }} />
-        {p < 0 ? (
+        {cierre ? (
+          <>
+            <h1 className="titular" style={{ fontSize: 42, lineHeight: 1.02, letterSpacing: "-0.04em" }}>Gracias por venir.</h1>
+            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: "#B7BAC0" }}>
+              Empieza por {PROBLEMAS[res.principal].toLowerCase()}: {ACCIONES[res.principal]}
+            </p>
+            {kit && (
+              <a className="btn" href={kit} target="_blank" rel="noopener noreferrer" style={{ background: "var(--crema)", color: "var(--tinta)", textDecoration: "none" }}>
+                Descargar el kit <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </>
+        ) : p < 0 ? (
           <>
             <h1 className="titular" style={{ fontSize: 42, lineHeight: 1.02, letterSpacing: "-0.04em" }}>Ahora, mira la pantalla.</h1>
             <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: "#B7BAC0" }}>
@@ -301,6 +321,7 @@ function Final({ respuestas }: { respuestas: Respuestas }) {
           <>
             <span className="cond" style={{ fontSize: 15, color: "var(--vivo)" }}>{op(p + 1)} · Problema 0{p + 1} de 05</span>
             <h1 className="titular" style={{ fontSize: 34, lineHeight: 1.04, letterSpacing: "-0.04em" }}>{PROBLEMAS[p]}</h1>
+            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.4, color: "#B7BAC0" }}>{PROBLEMAS_DESC[p]}</p>
             <div style={{ borderTop: "1px solid var(--crema)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 0", borderBottom: "1px solid var(--linea-osc)" }}>
                 <span style={{ fontSize: 15, color: "#B7BAC0" }}>Tu nivel</span>

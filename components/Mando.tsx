@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { Num, usePolling } from "./hooks";
-import { FASES, op, PASOS_FOCO, problemaDeFase } from "@/lib/datos";
+import { FASES, N_PASOS, op, PASOS_FOCO, problemaDeFase } from "@/lib/datos";
 
 type EstadoMando = { fase: number; paso: number; empezados: number; terminados: number; emails: number };
 
@@ -34,12 +34,12 @@ export function Mando({ sesion }: { sesion: string }) {
   };
 
   const siguiente = () => {
-    if (problemaDeFase(fase) >= 0 && paso < 3) return mover(fase, paso + 1);
+    if (problemaDeFase(fase) >= 0 && paso < N_PASOS - 1) return mover(fase, paso + 1);
     if (fase < FASES.length - 1) return mover(fase + 1, 0);
   };
   const anterior = () => {
     if (problemaDeFase(fase) >= 0 && paso > 0) return mover(fase, paso - 1);
-    if (fase > 0) return mover(fase - 1, problemaDeFase(fase - 1) >= 0 ? 3 : 0);
+    if (fase > 0) return mover(fase - 1, problemaDeFase(fase - 1) >= 0 ? N_PASOS - 1 : 0);
   };
 
   return (
@@ -75,7 +75,7 @@ export function Mando({ sesion }: { sesion: string }) {
                 <span className="cond" style={{ fontSize: 13, color: "var(--gris-osc)" }}>{f.min}′</span>
               </button>
               {i === fase && problemaDeFase(i) >= 0 && (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", borderBottom: "1px solid var(--linea-osc)" }}>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${N_PASOS}, 1fr)`, borderBottom: "1px solid var(--linea-osc)" }}>
                   {PASOS_FOCO.map((t, j) => (
                     <button
                       key={j}
@@ -83,12 +83,12 @@ export function Mando({ sesion }: { sesion: string }) {
                       title={t}
                       className="cond"
                       style={{
-                        height: 36, border: 0, borderRight: j < 3 ? "1px solid var(--linea-osc)" : 0, fontSize: 13,
+                        height: 36, border: 0, borderRight: j < N_PASOS - 1 ? "1px solid var(--linea-osc)" : 0, fontSize: 13,
                         background: j === paso ? "var(--vivo)" : "transparent",
                         color: j === paso ? "var(--tinta)" : j < paso ? "#7e828a" : "var(--crema)",
                       }}
                     >
-                      Paso {j + 1}
+                      {t}
                     </button>
                   ))}
                 </div>

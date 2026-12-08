@@ -8,37 +8,23 @@ export type Pregunta = {
   opts: string[];
 };
 
-export const PROBLEMAS = [
-  "El conocimiento en una cabeza",
-  "Datos que se teclean varias veces",
-  "Información que hay que pedir",
-  "Trazabilidad",
-  "Quién decide",
-] as const;
+// Orden y nombres iguales que en la presentación: Dependencia, Visibilidad, Duplicidad, Rastro y Gobierno.
+export const PROBLEMAS = ["Dependencia", "Visibilidad", "Duplicidad", "Rastro", "Gobierno"] as const;
 
-/** Nombres cortos para las barras del proyector */
-export const PROBLEMAS_CORTOS = [
-  "Conocimiento en una cabeza",
-  "Datos tecleados varias veces",
-  "Información que hay que pedir",
-  "Trazabilidad",
-  "Quién decide",
-] as const;
-
-/** Títulos grandes en la pantalla de foco */
-export const PROBLEMAS_TITULOS = [
+/** Qué significa cada problema, en una línea (móvil y proyector) */
+export const PROBLEMAS_DESC = [
   "El conocimiento está en una sola cabeza",
-  "Datos que se teclean varias veces",
-  "Información que hay que pedir",
-  "Trazabilidad",
-  "Quién decide",
+  "La información hay que pedirla",
+  "Los mismos datos se teclean varias veces",
+  "No se puede reconstruir qué pasó",
+  "Nadie decide qué se le pide al sistema",
 ] as const;
 
 export const ACCIONES = [
   "entrevista una hora a la persona clave con el guion y escribe sus 10 primeras fichas de criterio.",
-  "sigue un pedido de principio a fin y cuenta cuántas veces se teclea.",
   "escribe las 3 preguntas que te gustaría ver respondidas cada lunes.",
-  "elige una pieza de hace 6 meses y cronometra cuánto tardáis en reconstruir su historia.",
+  "sigue un pedido, encargo o servicio de principio a fin y cuenta cuántas veces se teclea.",
+  "elige un pedido, encargo o servicio de hace 6 meses y cronometra cuánto tardáis en reconstruir su historia.",
   "nombra a una persona responsable de procesos, aunque sea a tiempo parcial.",
 ] as const;
 
@@ -47,66 +33,86 @@ const mk = (id: string, prob: number, texto: string, opts: string[]): Pregunta =
 export const PREGUNTAS: Pregunta[] = [
   mk("rol", 0, "¿Cuál es tu papel?", ["Gerencia", "Operaciones o producción", "Calidad", "Administración o finanzas", "Otro"]),
   mk("tam", 0, "¿Cuántas personas sois?", ["Menos de 10", "De 10 a 49", "De 50 a 249", "250 o más"]),
-  mk("fab", 0, "¿Cómo fabricáis?", ["Bajo pedido o plano, tiradas cortas", "En serie", "No fabricamos"]),
+  mk("sector", 0, "¿A qué se dedica tu empresa?", ["Fabricación", "Distribución o transporte", "Servicios", "Formación", "Otro"]),
   mk("ia", 0, "¿Cómo usáis hoy la IA?", ["Nada", "Alguien usa ChatGPT o Copilot por su cuenta", "En algún proceso concreto", "Tenemos un proyecto en marcha"]),
+  // 1 · Dependencia
   mk("p1a", 1, "Si la persona que más sabe falta dos semanas, ¿qué pasa?", ["Seguimos igual", "Vamos más lentos", "Algunas cosas se paran", "Se para todo lo suyo"]),
   mk("p1b", 1, "¿Cuántas personas clave se jubilan en los próximos 5 años?", ["Ninguna", "Una", "Dos", "Tres o más, o no lo sé"]),
-  mk("p2a", 2, "Un pedido que llega en PDF, ¿cuántas veces se teclea hasta facturarlo?", ["Una", "Dos", "Tres", "Cuatro o más, o no lo sé"]),
-  mk("p2b", 2, "¿Cuántas horas a la semana pasa la oficina copiando datos de un sitio a otro?", ["Menos de 2", "De 2 a 5", "De 5 a 15", "Más de 15"]),
-  mk("p3a", 3, "Para saber el margen real de un pedido ya entregado…", ["Lo veo en pantalla", "Pido un listado y lo tengo hoy", "Tarda días", "No se puede saber"]),
-  mk("p3b", 3, "¿Cuántos Excel mantiene alguien a mano al lado del ERP?", ["Ninguno", "1 o 2", "De 3 a 5", "Más de 5"]),
-  mk("p4a", 4, "Un cliente reclama una pieza de hace 6 meses. ¿En cuánto tenéis material, máquina, operario y control?", ["Minutos", "Horas", "Días", "No podríamos"]),
+  // 2 · Visibilidad
+  mk("p2a", 2, "Para saber el margen real de un pedido, encargo o servicio ya terminado…", ["Lo veo en pantalla", "Pido un listado y lo tengo hoy", "Tarda días", "No se puede saber"]),
+  mk("p2b", 2, "¿Cuántos Excel mantiene alguien a mano al lado del programa de gestión?", ["Ninguno", "1 o 2", "De 3 a 5", "Más de 5"]),
+  // 3 · Duplicidad
+  mk("p3a", 3, "Un pedido, encargo o servicio que llega por email o en PDF, ¿cuántas veces se teclea hasta facturarlo?", ["Una", "Dos", "Tres", "Cuatro o más, o no lo sé"]),
+  mk("p3b", 3, "¿Cuántas horas a la semana pasa la oficina copiando datos de un sitio a otro?", ["Menos de 2", "De 2 a 5", "De 5 a 15", "Más de 15"]),
+  // 4 · Rastro
+  mk("p4a", 4, "Un cliente reclama un pedido, encargo o servicio de hace 6 meses. ¿En cuánto sabéis quién hizo qué, con qué y cuándo?", ["Minutos", "Horas", "Días", "No podríamos"]),
   mk("p4b", 4, "¿Os exigen certificados o trazabilidad por lote?", ["No", "A veces", "Habitualmente", "Es condición para seguir de proveedor"]),
-  mk("p5a", 5, "Cuando alguien pide un cambio en el ERP o un Excel nuevo, ¿quién decide?", ["Un responsable con criterio", "Dirección, caso a caso", "Cada uno se lo apaña", "Nadie, gana quien más insiste"]),
+  // 5 · Gobierno
+  mk("p5a", 5, "Cuando alguien pide un cambio en el programa de gestión o un Excel nuevo, ¿quién decide?", ["Un responsable con criterio", "Dirección, caso a caso", "Cada uno se lo apaña", "Nadie, gana quien más insiste"]),
   mk("p5b", 5, "¿Hay alguien con tiempo asignado a procesos y sistemas?", ["Sí, dedicado", "Sí, a tiempo parcial", "De forma informal", "No"]),
 ];
 
 export const N_PREGUNTAS = PREGUNTAS.length; // 14
 
-/** Índice (0..13) de la pregunta que se enseña en la pantalla de foco de cada problema */
-export const PREGUNTA_FOCO = [4, 6, 8, 10, 12] as const;
+/** Índice (0..13) de una pregunta por su id */
+const qi = (id: string) => {
+  const i = PREGUNTAS.findIndex((q) => q.id === id);
+  if (i < 0) throw new Error(`Pregunta desconocida: ${id}`);
+  return i;
+};
 
-/** Cifra clave de cada problema: pregunta, respuestas que cuentan y explicación */
+/** Índice de la pregunta que se enseña en la pantalla de foco de cada problema */
+export const PREGUNTA_FOCO = [qi("p1a"), qi("p2a"), qi("p3a"), qi("p4a"), qi("p5a")] as const;
+
+/**
+ * Cifra clave de cada problema: pregunta y desde qué respuesta cuenta (índice de opción).
+ * El texto va detrás de "N de M", p. ej. "11 de 20 tienen a alguien clave que se jubila en 5 años".
+ */
 export const CIFRA_CLAVE: { q: number; desde: number; texto: string }[] = [
-  { q: 5, desde: 1, texto: "tiene a alguien clave que se jubila en 5 años" },
-  { q: 6, desde: 2, texto: "teclea un pedido tres veces o más hasta facturarlo" },
-  { q: 8, desde: 2, texto: "tarda días o no puede saber el margen real de un pedido" },
-  { q: 10, desde: 2, texto: "tardaría días o no podría reconstruir una pieza de hace 6 meses" },
-  { q: 12, desde: 2, texto: "dice que nadie decide qué se le pide al sistema" },
+  // "Una" o más (incluye "no lo sé")
+  { q: qi("p1b"), desde: 1, texto: "tienen a alguien clave que se jubila en 5 años, o no lo saben" },
+  // "Tarda días" o "No se puede saber"
+  { q: qi("p2a"), desde: 2, texto: "tardan días o no pueden saber el margen real de un pedido, encargo o servicio" },
+  // "Tres" o "Cuatro o más, o no lo sé"
+  { q: qi("p3a"), desde: 2, texto: "teclean lo mismo tres veces o más hasta facturar, o no lo saben" },
+  // "Días" o "No podríamos"
+  { q: qi("p4a"), desde: 2, texto: "tardarían días o no podrían reconstruir un pedido, encargo o servicio de hace 6 meses" },
+  // "Cada uno se lo apaña" o "Nadie, gana quien más insiste"
+  { q: qi("p5a"), desde: 2, texto: "dicen que cada uno se lo apaña o que nadie decide qué se le pide al sistema" },
 ];
 
-/** Los tres titulares de "Así está la sala" */
-export const TITULARES: { q: number; desde: number; texto: string }[] = [
-  { q: 5, desde: 1, texto: "tiene a alguien clave que se jubila en los próximos 5 años" },
-  { q: 6, desde: 2, texto: "teclea un pedido tres veces o más hasta facturarlo" },
-  { q: 12, desde: 2, texto: "dice que nadie decide qué se le pide al sistema" },
-];
+/** Los tres titulares de "Así está la sala" (Dependencia, Duplicidad y Gobierno) */
+export const TITULARES = [CIFRA_CLAVE[0], CIFRA_CLAVE[2], CIFRA_CLAVE[4]];
 
-/** "Empresas que ya usan IA": pregunta 4, respuestas "En algún proceso concreto" o "Tenemos un proyecto" */
-export const IA = { q: 3, desde: 2 };
+/** "Empresas que ya usan IA": respuestas "En algún proceso concreto" o "Tenemos un proyecto en marcha" */
+export const IA = { q: qi("ia"), desde: 2 };
 
+/**
+ * Fases del mando, en el orden del guion.
+ * Los minutos son orientativos: ajustadlos al guion final.
+ */
 export const FASES: { t: string; min: string }[] = [
   { t: "Entrada y QR", min: "00" },
   { t: "Diagnóstico abierto", min: "05" },
   { t: "Resultados de la sala", min: "13" },
-  { t: "El conocimiento en una cabeza", min: "23" },
-  { t: "Datos que se teclean varias veces", min: "31" },
-  { t: "Información que hay que pedir", min: "39" },
-  { t: "Trazabilidad", min: "47" },
-  { t: "Quién decide", min: "55" },
-  { t: "Hoja de ruta y debate", min: "63" },
-  { t: "Cierre", min: "85" },
+  ...PROBLEMAS.map((t, i) => ({ t, min: String(20 + i * 8) })),
+  { t: "Agentes", min: "60" },
+  { t: "Hoja de ruta", min: "68" },
+  { t: "Debate", min: "75" },
+  { t: "Cierre", min: "88" },
 ];
 
-export const PASOS_FOCO = [
-  "El síntoma: lo que dice la sala",
-  "Cómo llegamos a la causa",
-  "Cómo diseñamos la solución",
-  "Ejemplo en tres minutos",
-];
+export const FASE_PRIMER_PROBLEMA = 3;
+export const FASE_CIERRE = FASES.length - 1; // 11
+export const N_FASES = FASES.length; // 12
+
+/** Cada problema se cuenta en dos mitades */
+export const PASOS_FOCO = ["Sin tecnología · Beñat", "Con IA · Moha"];
+export const N_PASOS = PASOS_FOCO.length;
 
 /** Fases 3..7 son las de foco en un problema. Devuelve 0..4 o -1. */
-export const problemaDeFase = (fase: number) => (fase >= 3 && fase <= 7 ? fase - 3 : -1);
+export const problemaDeFase = (fase: number) =>
+  fase >= FASE_PRIMER_PROBLEMA && fase < FASE_PRIMER_PROBLEMA + PROBLEMAS.length ? fase - FASE_PRIMER_PROBLEMA : -1;
 
 export const MIN_RESPUESTAS = 5;
 
