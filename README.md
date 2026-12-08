@@ -28,7 +28,7 @@ Next.js 16 en Vercel, con un **proyecto de Supabase propio**, separado del ERP. 
 ### 1. Supabase: proyecto nuevo
 
 1. Crea un proyecto nuevo (por ejemplo `autodiagnostico`) en la región **Central EU (Frankfurt)**, la misma que las funciones de Vercel.
-2. En su **SQL Editor**, ejecuta `supabase/migrations/20261207000000_diagnostico.sql`. Crea el esquema `diagnostico` (sesiones, respuestas y leads), el rol `diagnostico_app` sin contraseña, sus permisos y la sesión `camara-1012`.
+2. En su **SQL Editor**, ejecuta, por orden, los ficheros de `supabase/migrations/`. El primero (`20261207000000_diagnostico.sql`) crea el esquema `diagnostico` (sesiones, respuestas y leads), el rol `diagnostico_app` sin contraseña, sus permisos y la sesión `camara-1012`. El segundo (`20261208000000_fases_guion_final.sql`) adapta las fases al guion final. **Si ya ejecutaste el primero, ejecuta solo el segundo.**
 3. Genera una contraseña en tu ordenador (solo letras y números, para no tener que codificarla en la URL):
    ```bash
    openssl rand -hex 24
@@ -57,7 +57,8 @@ Next.js 16 en Vercel, con un **proyecto de Supabase propio**, separado del ERP. 
    | `PRESENTER_KEY` | una clave larga para el mando (mínimo 12 caracteres) |
    | `SESSION_CODE` | `camara-1012` |
    | `NEXT_PUBLIC_SITE_URL` | `https://diagnostico.procesim.com` (lo que codifica el QR) |
-   | `NEXT_PUBLIC_PRIVACY_URL` | la URL de la política de privacidad de Procesim |
+   | `NEXT_PUBLIC_PRIVACY_URL` | la URL de la política de privacidad de Procesim. **Ábrela y comprueba que existe**: si falta, el enlace lleva a la portada |
+   | `NEXT_PUBLIC_KIT_URL` | el enlace al kit. El móvil lo enseña en el cierre y el proyector pone su QR |
 
    Opcionales: `MOBILE_HEADER` (por defecto "Cámara de Álava · 10.12") y `PROJECTOR_HEADER` (por defecto "Cámara de Álava · 10 de diciembre").
 3. **Deploy**. Las funciones corren en Frankfurt (`fra1`, en `vercel.json`), junto a la base de datos.
@@ -69,7 +70,7 @@ Next.js 16 en Vercel, con un **proyecto de Supabase propio**, separado del ERP. 
 2. Haz el diagnóstico desde 5 móviles (o pestañas de incógnito): los contadores suben y, a partir de 5, salen los datos.
 3. Mueve las fases desde el mando y comprueba que el proyector cambia.
 4. Envía un email de prueba y comprueba que aparece en `diagnostico.leads` (y en `web_leads` del ERP, si activaste la copia).
-5. Borra las pruebas:
+5. Borra las pruebas. **Hazlo sí o sí si hiciste pruebas antes del cambio de orden de las preguntas**: esas respuestas están en el orden antiguo y falsearían los datos de la sala.
    ```sql
    delete from diagnostico.respuestas where sesion = 'camara-1012';
    update diagnostico.sesiones set fase = 0, paso = 0 where codigo = 'camara-1012';
@@ -78,7 +79,19 @@ Next.js 16 en Vercel, con un **proyecto de Supabase propio**, separado del ERP. 
 
 ## Durante la jornada
 
-- **Siguiente** avanza fase a fase. En las fases de problema (OP 40 a OP 80) avanza primero los 4 pasos del método y después pasa al siguiente problema. También puedes tocar cualquier fase o paso directamente.
+- Fases, en el orden del guion: Entrada, Diagnóstico, Resultados, los 5 problemas (Dependencia, Visibilidad, Duplicidad, Rastro y Gobierno), Agentes, Hoja de ruta, Debate y Cierre. Los minutos del mando son orientativos: ajústalos en `FASES` de `lib/datos.ts`.
+- **Siguiente** avanza fase a fase. En cada problema hay dos pasos: **Sin tecnología · Beñat** y **Con IA · Moha**. También puedes tocar cualquier fase o paso directamente.
+- El proyector enseña cifras absolutas ("11 de 20"), nunca porcentajes, y nada hasta que hay 5 respuestas terminadas. No hay desglose por sector ni por tamaño a propósito: con pocas personas por sector se reconocerían.
+
+### Cómo convive con las diapositivas
+
+En el portátil, Slides y `/proyector` en dos ventanas; se cambia con Alt+Tab. `/proyector` se usa en tres momentos:
+
+1. **Diagnóstico**: QR y contador.
+2. **Resultados de la sala**.
+3. **Primer paso de cada problema**: la pregunta de la sala y su cifra clave. Después se vuelve a Slides.
+
+En Agentes, Hoja de ruta y Debate el proyector deja los resultados de la sala de fondo, por si hace falta volver a ellos. En Cierre enseña el QR del kit. La diapositiva de resultados con huecos queda solo de respaldo por si falla la app.
 - Los móviles que han terminado muestran, en cada problema, la respuesta del asistente y su acción para mañana.
 - El progreso de cada asistente se guarda en su móvil: si recarga la página, sigue donde estaba.
 
@@ -95,6 +108,8 @@ Cada email crea una fila en `diagnostico.leads`, con las mismas columnas que `we
 - `page = 'autodiagnostico/camara-1012'`, `utm_source = 'camara-alava'`, `utm_medium = 'evento'`, `utm_campaign = 'camara-1012'`
 - `interest_level`: `valorando` si acepta que le contactéis, si no `curiosidad`
 - `message`: índice, nivel de cada problema, por dónde empezar, perfil y consentimientos
+
+El primer bloque de `message` (hasta la primera línea en blanco) es el resultado de la persona, listo para su email. Lo que va detrás (perfil y consentimientos) es para uso interno.
 
 Para verlos, en el SQL Editor del proyecto: `select * from diagnostico.leads order by created_at desc;`. También puedes exportarlos a CSV desde ahí.
 
@@ -117,3 +132,26 @@ npm install
 cp .env.example .env.local   # y rellénalo
 npm run dev
 ```
+
+
+## Email del jueves por la noche
+
+La app **no envía emails**. El sistema es: exportar los leads a una hoja y hacer una combinación de correspondencia desde Gmail.
+
+1. En el SQL Editor del proyecto, ejecuta y descarga el resultado como CSV:
+   ```sql
+   select name as nombre,
+          company as empresa,
+          email,
+          case when interest_level = 'valorando' then 'sí' else 'no' end as contacto,
+          split_part(message, E'\n\n', 1) as resultado
+     from diagnostico.leads
+    where page = 'autodiagnostico/camara-1012'
+    order by created_at;
+   ```
+2. Importa el CSV en una hoja de Google Sheets.
+3. En Gmail, redacta el correo con la combinación de correspondencia y usa los campos `{{nombre}}`, `{{empresa}}` y `{{resultado}}`, más el enlace al kit.
+4. **Consentimiento**: haz dos envíos filtrando la columna `contacto`.
+   - `contacto = no`: solo el informe (`{{resultado}}`) y el kit. Nada comercial: ni ofertas, ni propuesta de reunión.
+   - `contacto = sí`: lo mismo y, además, la propuesta de revisar los resultados con Procesim.
+5. Envía antes una prueba a vosotros mismos.
