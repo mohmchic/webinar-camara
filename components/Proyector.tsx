@@ -20,10 +20,33 @@ function useEscala() {
   return s;
 }
 
+/** Datos ficticios para pruebas: se activan con /proyector?demo=1 (solo en el navegador, no toca la base de datos) */
+function salaDemo(): Sala {
+  const n = 24;
+  return {
+    n,
+    riesgoAlto: [14, 9, 11, 17, 6],
+    titulares: [15, 18, 12],
+    ia: 8,
+    foco: PREGUNTA_FOCO.map((q) => {
+      const k = PREGUNTAS[q].opts.length;
+      const base = [2, 4, 8, 6, 4, 3, 2].slice(0, k);
+      const suma = base.reduce((a, b) => a + b, 0);
+      const r = base.map((v) => Math.round((v * n) / suma));
+      r[k - 1] += n - r.reduce((a, b) => a + b, 0); // cuadra el total
+      return r;
+    }),
+    clave: [13, 16, 10, 18, 7],
+  };
+}
+
 type Kit = { qrSvg: string; dominio: string } | null;
 
 export function Proyector({ qrSvg, dominio, fecha, kit }: { qrSvg: string; dominio: string; fecha: string; kit: Kit }) {
-  const { data, status } = usePolling<EstadoPublico>("/api/estado", 1500);
+  const { data: real, status } = usePolling<EstadoPublico>("/api/estado", 1500);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => setDemo(new URLSearchParams(window.location.search).has("demo")), []);
+  const data = real && demo && !real.sala ? { ...real, terminados: Math.max(real.terminados, 24), sala: salaDemo() } : real;
   const escala = useEscala();
   const fase = data?.fase ?? 0;
   const oscuro = fase === FASE_CIERRE;
