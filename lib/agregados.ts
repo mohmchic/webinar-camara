@@ -27,7 +27,7 @@ export type EstadoPublico = {
   paso: number;
   empezados: number;
   terminados: number;
-  /** null hasta que hay al menos MIN_RESPUESTAS terminadas (privacidad) */
+  /** null hasta que hay al menos MIN_RESPUESTAS terminadas */
   sala: Sala | null;
 };
 

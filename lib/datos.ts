@@ -114,7 +114,8 @@ export const N_PASOS = PASOS_FOCO.length;
 export const problemaDeFase = (fase: number) =>
   fase >= FASE_PRIMER_PROBLEMA && fase < FASE_PRIMER_PROBLEMA + PROBLEMAS.length ? fase - FASE_PRIMER_PROBLEMA : -1;
 
-export const MIN_RESPUESTAS = 5;
+/** Los datos de la sala se enseñan en vivo desde la primera respuesta terminada */
+export const MIN_RESPUESTAS = 1;
 
 export type Nivel = "Alto" | "Medio" | "Bajo";
 export type Respuestas = (number | null)[];

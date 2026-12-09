@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { Num, usePolling } from "./hooks";
 import {
-  CIFRA_CLAVE, FASE_CIERRE, FASES, MIN_RESPUESTAS, op, PASOS_FOCO, PREGUNTA_FOCO, PREGUNTAS, PROBLEMAS, PROBLEMAS_DESC,
+  CIFRA_CLAVE, FASE_CIERRE, FASES, op, PASOS_FOCO, PREGUNTA_FOCO, PREGUNTAS, PROBLEMAS, PROBLEMAS_DESC,
   problemaDeFase, TITULARES,
 } from "@/lib/datos";
 import type { EstadoPublico, Sala } from "@/lib/agregados";
@@ -109,14 +109,14 @@ function Aviso({ texto }: { texto: string }) {
   );
 }
 
-/** Mientras no haya 5 respuestas terminadas no se enseña ningún dato (privacidad) */
+/** Hasta que termine la primera persona no hay datos que enseñar */
 function Esperando({ e }: { e: EstadoPublico }) {
   return (
     <div style={{ flexGrow: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
       <span className="num" style={{ fontSize: 104, fontWeight: 700, letterSpacing: "-0.05em", color: "var(--oxido)", lineHeight: 0.9 }}>
-        <Num n={e.terminados} /> / {MIN_RESPUESTAS}
+        <Num n={e.terminados} />
       </span>
-      <span style={{ fontSize: 22, color: "var(--cuerpo)" }}>Enseñamos los datos de la sala cuando hayan terminado al menos {MIN_RESPUESTAS} personas.</span>
+      <span style={{ fontSize: 22, color: "var(--cuerpo)" }}>Los resultados de la sala aparecerán en cuanto termine la primera persona.</span>
     </div>
   );
 }
