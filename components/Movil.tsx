@@ -56,6 +56,8 @@ export function Movil({
       if (raw) s = JSON.parse(raw);
     } catch {}
     if (!s || !Array.isArray(s.respuestas) || s.respuestas.length !== N_PREGUNTAS) s = nuevo();
+    // El flujo termina en el resultado: los progresos guardados en "email" o "fin" vuelven ahí
+    if (s.pantalla === "email" || s.pantalla === "fin") s = { ...s, pantalla: "resultado" };
     setG(s);
   }, [clave]);
   useEffect(() => {
@@ -186,14 +188,6 @@ export function Movil({
               <span style={{ fontSize: 14, lineHeight: 1.55, color: "var(--cuerpo)" }}>Mañana, sin gastar nada: {ACCIONES[res.principal]}</span>
             </div>
           </div>
-          {!g.lead && (
-            <button className="btn" onClick={() => ir({ pantalla: "email" })}>
-              Recibir el informe y las herramientas <span aria-hidden="true">→</span>
-            </button>
-          )}
-          <button className="btn-texto" style={{ alignSelf: "center" }} onClick={() => ir({ pantalla: "fin" })}>
-            {g.lead ? "Continuar" : "Ahora no"}
-          </button>
         </div>
       </div>
     );
