@@ -186,14 +186,6 @@ export function Movil({
               <span style={{ fontSize: 14, lineHeight: 1.55, color: "var(--cuerpo)" }}>Mañana, sin gastar nada: {ACCIONES[res.principal]}</span>
             </div>
           </div>
-          {!g.lead && (
-            <button className="btn" onClick={() => ir({ pantalla: "email" })}>
-              Recibir el informe y las herramientas <span aria-hidden="true">→</span>
-            </button>
-          )}
-          <button className="btn-texto" style={{ alignSelf: "center" }} onClick={() => ir({ pantalla: "fin" })}>
-            {g.lead ? "Continuar" : "Ahora no"}
-          </button>
         </div>
       </div>
     );
