@@ -56,6 +56,8 @@ export function Movil({
       if (raw) s = JSON.parse(raw);
     } catch {}
     if (!s || !Array.isArray(s.respuestas) || s.respuestas.length !== N_PREGUNTAS) s = nuevo();
+    // El flujo termina en el resultado: los progresos guardados en "email" o "fin" vuelven ahí
+    if (s.pantalla === "email" || s.pantalla === "fin") s = { ...s, pantalla: "resultado" };
     setG(s);
   }, [clave]);
   useEffect(() => {
